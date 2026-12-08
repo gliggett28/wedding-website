@@ -1915,7 +1915,13 @@
                 // The lookup endpoint still takes one name — join the two fields.
                 const name = (first + ' ' + last).trim();
                 const res = $('rsvpLookupResult');
-                if (!name) return;
+                // Both fields are required: the lookup only matches on first
+                // and last name together.
+                if (!first || !last) {
+                    res.innerHTML = '<p class="rsvp-error" style="margin-top:1.5rem">Please enter your first and last name.</p>';
+                    $(first ? 'rsvpLast' : 'rsvpFirst').focus();
+                    return;
+                }
                 const btn = $('rsvpFind');
                 btn.disabled = true;
                 btn.textContent = 'Looking…';
