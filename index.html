@@ -934,6 +934,14 @@
         .rsvp-match-arrow { font-size: 22px; line-height: 1; color: var(--terracotta-70); }
         .rsvp-match:hover .rsvp-match-arrow { color: var(--terracotta); }
         .rsvp-error { color: var(--ink-soft); font-style: italic; margin-top: 14px; }
+        .rsvp-help {
+            max-width: 520px;
+            margin: 28px auto 0;
+            text-align: center;
+            font-style: italic;
+            font-size: 15px;
+            color: var(--terracotta-70);
+        }
 
         .submit-btn {
             display: inline-block;
@@ -1520,6 +1528,7 @@
         <div id="rsvpScreenParty" class="rsvp-hidden"></div>
         <div id="rsvpScreenConfirm" class="rsvp-hidden"></div>
         <div id="rsvpScreenThanks" class="rsvp-hidden"></div>
+        <p class="rsvp-help">If you have any issues, reach out to Grace or Tyler.</p>
     </section>
 
     <footer>
@@ -1978,7 +1987,11 @@
                     evs.forEach(ev => {
                         if (!p.invited[ev.key]) return;
                         const ex = p.existing[ev.key] || {};
-                        const q = ev.key === 'wedding' ? 'Will you celebrate with us at the wedding?' : 'Will you join us for the rehearsal?';
+                        const q = {
+                            welcome: 'Will you join us at the welcome party on Friday?',
+                            wedding: 'Will you celebrate with us at the wedding?',
+                            rehearsal: 'Will you join us for the rehearsal dinner?'
+                        }[ev.key] || 'Will you join us?';
                         const rn = 'att_' + p.guest_id + '_' + ev.key;
                         html +=
                             '<div class="rsvp-q"><p class="q-label">' + esc(ev.label) + '</p>' +
