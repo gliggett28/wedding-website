@@ -2137,7 +2137,12 @@
                     if (diet) html += '<p><strong>Dietary:</strong> ' + esc(diet) + '</p>';
                     html += '</div>';
                 });
-                html += '<div id="rsvpConfirmError"></div>' +
+                html +=
+                    '<div class="form-group" style="margin-top:20px">' +
+                    '<label for="rsvpEmail">Email for a confirmation</label>' +
+                    '<input type="email" id="rsvpEmail" autocomplete="email" placeholder="Optional" value="' + esc(state.email || '') + '">' +
+                    '</div>' +
+                    '<div id="rsvpConfirmError"></div>' +
                     '<button type="button" class="submit-btn" id="rsvpSubmit">Submit RSVP</button>' +
                     '<button type="button" class="rsvp-secondary" id="rsvpEdit">Go back and edit</button></div>';
                 $('rsvpScreenConfirm').innerHTML = html;
@@ -2147,10 +2152,19 @@
 
             function submitRsvp() {
                 const btn = $('rsvpSubmit');
+                // Optional: the script emails a confirmation to this address.
+                const email = $('rsvpEmail').value.trim();
+                state.email = email;
+                if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                    $('rsvpConfirmError').innerHTML = '<p class="rsvp-error">Check the email address, or leave it blank.</p>';
+                    $('rsvpEmail').focus();
+                    return;
+                }
                 btn.disabled = true;
                 btn.textContent = 'Sending…';
                 const payload = {
                     submitted_by: state.submittedBy,
+                    email: email,
                     entries: state.entries.map(en => ({
                         guest_id: en.guest_id, event: en.event, attending: en.attending,
                         meal_choice: en.meal_choice, dietary_restrictions: en.dietary_restrictions
@@ -2161,11 +2175,13 @@
                     .then(d => {
                         if (!d.ok) throw new Error(d.error || 'save failed');
                         const allDeclined = state.entries.every(en => en.attending === 'no');
+                        const sentNote = d.emailed
+                            ? '<p class="rsvp-message">We sent a confirmation to ' + esc(email) + '.</p>' : '';
                         $('rsvpScreenThanks').innerHTML = allDeclined
                             ? '<h3 class="rsvp-h">Thank you for letting us know</h3>' +
-                              '<p class="rsvp-message">We\'ll miss you.</p>'
+                              '<p class="rsvp-message">We\'ll miss you.</p>' + sentNote
                             : '<h3 class="rsvp-h">You\'re on the list</h3>' +
-                              '<p class="rsvp-message">To make a change, look up your name again by ' + deadlineText() + '.</p>';
+                              '<p class="rsvp-message">To make a change, look up your name again by ' + deadlineText() + '.</p>' + sentNote;
                         show('rsvpScreenThanks');
                     })
                     .catch(() => {
