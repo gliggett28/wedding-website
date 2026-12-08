@@ -621,6 +621,27 @@
             margin-top: 6px;
         }
 
+        /* FAQ: one calm column, question then answer. */
+        .faq-list { max-width: 720px; margin: 0 auto; background: var(--cream-deep); border: 1px solid var(--terracotta-45); padding: 14px clamp(20px, 4vw, 40px); }
+        .faq-item { padding: 22px 0; border-top: 1px solid var(--terracotta-22); }
+        .faq-item:first-child { border-top: 0; padding-top: 4px; }
+        .faq-item h3 { margin: 0 0 8px; }
+        .faq-item p { margin: 0 0 8px; }
+        .faq-item a { color: var(--terracotta); text-underline-offset: 3px; }
+
+        /* Add-to-calendar links: Google opens its own page; the .ics file opens
+           Apple Calendar or Outlook. The wedding entry runs 5:00 to 10:30 PM. */
+        #events .timeline-cal {
+            font-family: var(--font-display);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: var(--track-caps);
+            color: var(--terracotta-70);
+            margin: 12px 0 0;
+        }
+        #events .timeline-cal a { color: var(--terracotta); text-underline-offset: 3px; white-space: nowrap; }
+        #events .timeline-cal a:hover { color: var(--ink-soft); }
+
         /* Narrow screens: the spine moves to the left edge and every event hangs right. */
         @media (max-width: 620px) {
             .timeline::before { left: 4px; }
@@ -1174,6 +1195,7 @@
             <a href="#activities">Things to Do</a>
             <a href="#gallery">Gallery</a>
             <a href="#registry">Registry</a>
+            <a href="#faq">FAQ</a>
             <!-- RSVPs are open: this link points at the #rsvp form. To go back to the
                  early note: point it at #rsvp-early, add data-disabled to #rsvp,
                  and remove data-disabled from #rsvp-early. -->
@@ -1205,6 +1227,7 @@
                     <p class="timeline-place">Bay Street Biergarten <span>549 E Bay St, Charleston, SC</span></p>
                     <p class="timeline-dress"><span>Dress code</span> Dressy Casual: nice pants and shirts, dresses.</p>
                     <p class="timeline-note">Drinks and apps will be served</p>
+                    <p class="timeline-cal">Add to calendar: <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Grace+and+Tyler%27s+Welcome+Party&amp;dates=20270424T000000Z%2F20270424T030000Z&amp;location=Bay+Street+Biergarten%2C+549+E+Bay+St%2C+Charleston%2C+SC&amp;details=Drinks+and+apps.+Dress+code%3A+dressy+casual.+graceandtyler2027.com&amp;ctz=America%2FNew_York" target="_blank" rel="noopener">Google</a> &middot; <a href="calendar/welcome-party.ics">Apple</a></p>
                 </div>
             </div>
             <div class="timeline-item">
@@ -1216,6 +1239,7 @@
                     <p class="timeline-place">St. Stephen's Episcopal Church <span>67 Anson St, Charleston, SC</span></p>
                     <p class="timeline-dress"><span>Dress code</span> Garden Formal: suits with ties, full-length or tea-length dresses. Color encouraged.</p>
                     <p class="timeline-note">Short walk from downtown hotels</p>
+                    <p class="timeline-cal">Add to calendar: <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Grace+and+Tyler%27s+Wedding&amp;dates=20270424T210000Z%2F20270425T023000Z&amp;location=St.+Stephen%27s+Episcopal+Church%2C+67+Anson+St%2C+Charleston%2C+SC&amp;details=Ceremony+at+5%3A00+PM+at+St.+Stephen%27s+Episcopal+Church.+Dinner+and+dancing+from+5%3A30+PM+at+the+Gadsden+House%2C+329+E+Bay+St.+Dress+code%3A+garden+formal.+graceandtyler2027.com&amp;ctz=America%2FNew_York" target="_blank" rel="noopener">Google</a> &middot; <a href="calendar/wedding.ics">Apple</a></p>
                 </div>
             </div>
             <div class="timeline-item">
@@ -1502,6 +1526,37 @@
             <a href="https://www.heathceramics.com/apps/registry/g-t-wedding-registry" target="_blank" rel="noopener" class="registry-btn">Heath Ceramics</a>
             <a href="https://www.crateandbarrel.com/gift-registry/grace-liggett-and-tyler-koch/r7601357" target="_blank" rel="noopener" class="registry-btn">Crate & Barrel</a>
             <a href="https://www.honeyfund.com/site/liggett-koch-04-24-2027" target="_blank" rel="noopener" class="registry-btn">Honeymoon Fund</a>
+        </div>
+    </section>
+
+    <section id="faq" class="papered">
+        <h2>Questions</h2>
+        <div class="faq-list">
+            <div class="faq-item">
+                <h3>When do we need to RSVP?</h3>
+                <p>By April 1, 2027, on the <a href="#rsvp">RSVP page</a>. You can look up your name and change your answers until then.</p>
+            </div>
+            <div class="faq-item">
+                <h3>What should I wear?</h3>
+                <p>The welcome party on Friday is dressy casual: nice pants and shirts, dresses.</p>
+                <p>The wedding on Saturday is garden formal: suits with ties, full-length or tea-length dresses. Color encouraged.</p>
+            </div>
+            <div class="faq-item">
+                <h3>How do we get between the church, the reception and the afterparty?</h3>
+                <p>St. Stephen's is a short walk from the downtown hotels, and the Gadsden House is a short walk from the church. Transportation to the afterparty at The Brick is provided from the reception. For anything else, plan on Uber or a taxi.</p>
+            </div>
+            <div class="faq-item">
+                <h3>Where should we stay?</h3>
+                <p>We have room blocks at the Francis Marion Hotel (book by March 23, 2027) and Hotel Operis (book by March 9, 2027). The links are on the <a href="#travel">Travel</a> page.</p>
+            </div>
+            <div class="faq-item">
+                <h3>Which airport should we fly into?</h3>
+                <p>Charleston International Airport (CHS), about 20 minutes from downtown.</p>
+            </div>
+            <div class="faq-item">
+                <h3>Who do we ask if we have other questions?</h3>
+                <p>Please reach out to Grace or Tyler.</p>
+            </div>
         </div>
     </section>
 

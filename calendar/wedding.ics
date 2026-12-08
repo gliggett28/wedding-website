@@ -1,0 +1,16 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Grace and Tyler//Wedding 2027//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:wedding-2027@graceandtyler2027.com
+DTSTAMP:20261208T120000Z
+DTSTART:20270424T210000Z
+DTEND:20270425T023000Z
+SUMMARY:Grace and Tyler's Wedding
+LOCATION:St. Stephen's Episcopal Church\, 67 Anson St\, Charleston\, SC
+DESCRIPTION:Ceremony at 5:00 PM at St. Stephen's Episcopal Church. Dinner and dancing from 5:30 PM at the Gadsden House\, 329 E Bay St. Dress code: garden formal. graceandtyler2027.com
+URL:https://graceandtyler2027.com/#events
+END:VEVENT
+END:VCALENDAR

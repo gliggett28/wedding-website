@@ -1,0 +1,16 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Grace and Tyler//Wedding 2027//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:welcome-party-2027@graceandtyler2027.com
+DTSTAMP:20261208T120000Z
+DTSTART:20270424T000000Z
+DTEND:20270424T030000Z
+SUMMARY:Grace and Tyler's Welcome Party
+LOCATION:Bay Street Biergarten\, 549 E Bay St\, Charleston\, SC
+DESCRIPTION:Drinks and apps. Dress code: dressy casual. graceandtyler2027.com
+URL:https://graceandtyler2027.com/#events
+END:VEVENT
+END:VCALENDAR
