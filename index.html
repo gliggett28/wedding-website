@@ -889,15 +889,37 @@
         .rsvp-opts label:hover { border-color: var(--terracotta); }
         .rsvp-opts input { accent-color: var(--terracotta); }
 
+        /* Name matches: one full-width card per person, in the site's type */
         .rsvp-match {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            width: 100%;
             border: 1px solid var(--terracotta-45);
-            padding: 16px 18px;
-            margin-top: 14px;
+            padding: 16px 20px;
+            margin-top: 12px;
             background: var(--cream-deep);
+            color: var(--terracotta);
+            font-family: var(--font-display);
+            font-size: 18px;
             cursor: pointer;
             text-align: left;
+            min-height: 44px;
+            transition: border-color var(--dur) var(--ease);
         }
-        .rsvp-match:hover { border-color: var(--terracotta); }
+        .rsvp-match:hover,
+        .rsvp-match:focus-visible { border-color: var(--terracotta); outline: none; }
+        .rsvp-match-hint {
+            display: block;
+            margin-top: 4px;
+            font-family: var(--font-text);
+            font-style: italic;
+            font-size: 14px;
+            color: var(--terracotta-70);
+        }
+        .rsvp-match-arrow { font-size: 22px; line-height: 1; color: var(--terracotta-70); }
+        .rsvp-match:hover .rsvp-match-arrow { color: var(--terracotta); }
         .rsvp-error { color: var(--ink-soft); font-style: italic; margin-top: 14px; }
 
         .submit-btn {
@@ -1889,12 +1911,13 @@
                         }
                         if (d.matches.length === 1) return loadParty(d.matches[0].guest_id);
                         res.innerHTML =
-                            '<h3 class="rsvp-h" style="margin-top:2rem">We found a few people</h3>' +
-                            '<p class="rsvp-message">Tap your name to continue.</p>' +
+                            '<h3 class="rsvp-h" style="margin-top:2rem">Which one is you?</h3>' +
+                            '<p class="rsvp-message">We have more than one guest by that name. Tap yours to continue.</p>' +
                             d.matches.map(m =>
                                 '<button type="button" class="rsvp-match" data-gid="' + esc(m.guest_id) + '">' +
-                                esc(m.first_name + ' ' + m.last_name) +
-                                (m.hint ? ' <span>(' + esc(m.hint) + ')</span>' : '') +
+                                '<span>' + esc(m.first_name + ' ' + m.last_name) +
+                                (m.hint ? '<span class="rsvp-match-hint">' + esc(m.hint.replace(/^with /, 'Invited with ')) + '</span>' : '') +
+                                '</span><span class="rsvp-match-arrow" aria-hidden="true">&rsaquo;</span>' +
                                 '</button>').join('');
                         res.querySelectorAll('.rsvp-match').forEach(b =>
                             b.addEventListener('click', () => loadParty(b.getAttribute('data-gid'))));
