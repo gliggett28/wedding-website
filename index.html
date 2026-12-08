@@ -1119,10 +1119,10 @@
             <a href="#activities">Things to Do</a>
             <a href="#gallery">Gallery</a>
             <a href="#registry">Registry</a>
-            <!-- Until formal RSVPs open, RSVP points at the #rsvp-early note. To open the
-                 full form: point this link at #rsvp, remove data-disabled from #rsvp,
-                 and add data-disabled to #rsvp-early. -->
-            <a href="#rsvp-early">RSVP</a>
+            <!-- RSVPs are open: this link points at the #rsvp form. To go back to the
+                 early note: point it at #rsvp-early, add data-disabled to #rsvp,
+                 and remove data-disabled from #rsvp-early. -->
+            <a href="#rsvp">RSVP</a>
         </div>
     </nav>
 
@@ -1450,7 +1450,7 @@
         </div>
     </section>
 
-    <section id="rsvp-early" class="events registry">
+    <section id="rsvp-early" class="events registry" data-disabled>
         <h2>RSVP</h2>
         <div class="ornament" aria-hidden="true">
             <span></span><img class="ornament-glyph ornament-glyph--monogram" src="stationery/monogram.png" alt="" aria-hidden="true"><span></span>
@@ -1462,7 +1462,7 @@
         </p>
     </section>
 
-    <section id="rsvp" data-disabled>
+    <section id="rsvp">
         <h2>RSVP</h2>
         <div id="rsvpScreenLookup">
             <h3 class="rsvp-h">Find your invitation</h3>
@@ -1932,9 +1932,15 @@
 
             function renderParty(firstName) {
                 const evs = state.config.events;
-                let html =
-                    '<h3 class="rsvp-h">You\'re invited, ' + esc(firstName) + '!</h3>' +
-                    '<p class="rsvp-message">Here\'s everyone in your party. Let us know who can make it — you can respond for everyone at once.</p>' +
+                // A party that has already responded sees its saved answers
+                // filled in, with a note that it can change them.
+                const returning = state.party.some(p => Object.keys(p.existing || {}).length);
+                let html = returning
+                    ? '<h3 class="rsvp-h">Welcome back, ' + esc(firstName) + '!</h3>' +
+                      '<p class="rsvp-message">Here\'s what you told us. Change anything you like and submit again — we\'ll keep your latest answers. You can make changes until ' + deadlineText() + '.</p>'
+                    : '<h3 class="rsvp-h">You\'re invited, ' + esc(firstName) + '!</h3>' +
+                      '<p class="rsvp-message">Here\'s everyone in your party. Let us know who can make it — you can respond for everyone at once.</p>';
+                html +=
                     '<div class="rsvp-form" style="max-width:560px">';
                 state.party.forEach(p => {
                     html += '<div class="rsvp-card"><h4>' + esc(p.first_name + ' ' + p.last_name) + '</h4>';
@@ -1952,12 +1958,19 @@
                             '</div></div>';
                         if (ev.meal) {
                             const mn = 'meal_' + p.guest_id;
+                            // Guests marked kids_meal in the sheet get a kids' meal
+                            // with nothing to choose; a pre-checked hidden radio
+                            // carries it through the same path as a picked meal.
+                            const choices = p.kids_meal
+                                ? '<p style="margin:0">Kids\' meal</p>' +
+                                  '<input type="radio" name="' + mn + '" value="Kids\' meal" checked hidden>'
+                                : '<div class="rsvp-opts">' +
+                                  state.config.mealOptions.map(o =>
+                                      '<label><input type="radio" name="' + mn + '" value="' + esc(o) + '"' + (ex.meal_choice === o ? ' checked' : '') + '> ' + esc(o) + '</label>').join('') +
+                                  '</div>';
                             html +=
                                 '<div class="rsvp-q rsvp-meal-' + p.guest_id + (ex.attending === 'yes' ? '' : ' rsvp-hidden') + '">' +
-                                '<p class="q-label">Main course</p><div class="rsvp-opts">' +
-                                state.config.mealOptions.map(o =>
-                                    '<label><input type="radio" name="' + mn + '" value="' + esc(o) + '"' + (ex.meal_choice === o ? ' checked' : '') + '> ' + esc(o) + '</label>').join('') +
-                                '</div></div>';
+                                '<p class="q-label">Main course</p>' + choices + '</div>';
                         }
                     });
                     const anyYes = evs.some(ev => p.invited[ev.key] && (p.existing[ev.key] || {}).attending === 'yes');
