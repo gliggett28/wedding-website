@@ -1581,8 +1581,14 @@
                 return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
             }
 
-            // Check if already authenticated this session
-            if (sessionStorage.getItem('weddingAuth') === 'true') {
+            // Entering the password unlocks the site in this browser for 24 hours,
+            // across tabs (so links from the RSVP email open straight in).
+            const AUTH_KEY = 'weddingAuthUntil';
+            const AUTH_HOURS = 24;
+            function authValid() {
+                try { return Number(localStorage.getItem(AUTH_KEY)) > Date.now(); } catch (e) { return false; }
+            }
+            if (authValid() || sessionStorage.getItem('weddingAuth') === 'true') {
                 overlay.classList.add('hidden');
                 siteContent.classList.remove('hidden');
             }
@@ -1625,6 +1631,7 @@
                 // Case-insensitive: the stored hash is of the lowercase password
                 if (await hashPassword(real.trim().toLowerCase()) === PASSWORD_HASH) {
                     sessionStorage.setItem('weddingAuth', 'true');
+                    try { localStorage.setItem(AUTH_KEY, String(Date.now() + AUTH_HOURS * 3600 * 1000)); } catch (e) {}
                     overlay.classList.add('hidden');
                     siteContent.classList.remove('hidden');
                 } else {
