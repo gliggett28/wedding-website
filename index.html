@@ -1933,8 +1933,7 @@
                         if (d.closed) return renderClosed();
                         if (!d.matches || !d.matches.length) {
                             res.innerHTML =
-                                '<h3 class="rsvp-h" style="margin-top:2rem">We couldn\'t find that name</h3>' +
-                                '<p class="rsvp-message">Try the name on your envelope, or email us at ' + esc(contactEmail()) + '.</p>';
+                                '<h3 class="rsvp-h" style="margin-top:2rem">We couldn\'t find that name</h3>';
                             return;
                         }
                         if (d.matches.length === 1) return loadParty(d.matches[0].guest_id);
