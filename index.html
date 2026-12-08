@@ -956,6 +956,8 @@
             min-height: 44px;
         }
         .submit-btn:hover { background: var(--ink-soft); border-color: var(--ink-soft); }
+        .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .submit-btn:disabled:hover { background: var(--terracotta); border-color: var(--terracotta); }
 
         .rsvp-secondary {
             display: inline-block;
@@ -2043,8 +2045,24 @@
                             document.querySelector('.rsvp-diet-' + p.guest_id).classList.toggle('rsvp-hidden', !anyYes);
                         }));
                 });
+                // Continue stays disabled until every event has an answer and
+                // every guest coming to the wedding has a main course.
+                const syncContinue = () => { $('rsvpContinue').disabled = !partyComplete(); };
+                $('rsvpScreenParty').addEventListener('change', syncContinue);
+                syncContinue();
                 $('rsvpContinue').addEventListener('click', buildEntries);
                 $('rsvpBackToLookup').addEventListener('click', () => { $('rsvpLookupResult').innerHTML = ''; show('rsvpScreenLookup'); });
+            }
+
+            function partyComplete() {
+                return state.party.every(p => state.config.events.every(ev => {
+                    if (!p.invited[ev.key]) return true;
+                    const att = document.querySelector('input[name="att_' + p.guest_id + '_' + ev.key + '"]:checked');
+                    if (!att) return false;
+                    if (ev.meal && att.value === 'yes')
+                        return !!document.querySelector('input[name="meal_' + p.guest_id + '"]:checked');
+                    return true;
+                }));
             }
 
             function buildEntries() {
