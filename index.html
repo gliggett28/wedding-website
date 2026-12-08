@@ -826,6 +826,8 @@
            ========================================================================== */
 
         .rsvp-h { margin-bottom: 8px; }
+        #rsvpScreenParty .rsvp-h,
+        #rsvpScreenConfirm .rsvp-h { margin-bottom: 20px; }
         .rsvp-message { color: var(--terracotta-70); margin-bottom: 30px; }
         .rsvp-hidden { display: none; }
 
@@ -841,9 +843,20 @@
             background: var(--cream-deep);
             border: 1px solid var(--terracotta-45);
             border-radius: 0;
-            padding: 26px;
-            margin-bottom: 18px;
+            padding: 16px 20px 6px;
+            margin-bottom: 12px;
         }
+        /* Compact party cards: name, then each question close beneath it */
+        .rsvp-card h4,
+        .rsvp-summary h4 { margin: 0 0 8px; }
+        .rsvp-card p { margin-top: 0; }
+        .rsvp-card .rsvp-q { margin-bottom: 12px; }
+        .rsvp-card .q-label { margin-bottom: 4px; }
+        .rsvp-card .form-group { margin-bottom: 12px; }
+        .rsvp-card .rsvp-opts { gap: 8px; }
+        .rsvp-card .rsvp-opts label { padding: 6px 14px; min-height: 40px; }
+        .rsvp-summary { padding-bottom: 12px; }
+        .rsvp-summary p { margin: 0 0 4px; }
 
         .form-row {
             display: grid;
@@ -1867,14 +1880,13 @@
 
             function renderClosed() {
                 $('rsvpScreenLookup').innerHTML =
-                    '<h3 class="rsvp-h">RSVPs are now closed</h3>' +
-                    '<p class="rsvp-message">Our deadline has passed and we\'ve finalized numbers with our venues. ' +
-                    'If your plans have changed, please reach out directly at ' + esc(contactEmail()) + '.</p>';
+                    '<h3 class="rsvp-h">RSVPs are closed</h3>' +
+                    '<p class="rsvp-message">If your plans have changed, email us at ' + esc(contactEmail()) + '.</p>';
                 show('rsvpScreenLookup');
             }
 
             function errorHtml(msg) {
-                return '<p class="rsvp-error">' + esc(msg || 'Something went wrong — your response didn\'t save. Please try again in a moment. If it keeps happening, email us at ' + contactEmail() + ' so we don\'t miss you.') + '</p>';
+                return '<p class="rsvp-error">' + esc(msg || 'That didn\'t save. Try again in a moment, or email us at ' + contactEmail() + '.') + '</p>';
             }
 
             fetch(API).then(r => r.json()).then(d => {
@@ -1905,14 +1917,12 @@
                         if (!d.matches || !d.matches.length) {
                             res.innerHTML =
                                 '<h3 class="rsvp-h" style="margin-top:2rem">We couldn\'t find that name</h3>' +
-                                '<p class="rsvp-message">Double-check the spelling, or try the name exactly as it appears on your invitation. ' +
-                                'Still stuck? Email us at ' + esc(contactEmail()) + ' and we\'ll sort it out.</p>';
+                                '<p class="rsvp-message">Try the name on your envelope, or email us at ' + esc(contactEmail()) + '.</p>';
                             return;
                         }
                         if (d.matches.length === 1) return loadParty(d.matches[0].guest_id);
                         res.innerHTML =
                             '<h3 class="rsvp-h" style="margin-top:2rem">Which one is you?</h3>' +
-                            '<p class="rsvp-message">We have more than one guest by that name. Tap yours to continue.</p>' +
                             d.matches.map(m =>
                                 '<button type="button" class="rsvp-match" data-gid="' + esc(m.guest_id) + '">' +
                                 '<span>' + esc(m.first_name + ' ' + m.last_name) +
@@ -1925,7 +1935,7 @@
                     .catch(() => {
                         btn.disabled = false;
                         btn.textContent = 'Find my invitation';
-                        res.innerHTML = errorHtml('Something went wrong — please try again in a moment.');
+                        res.innerHTML = errorHtml('Something went wrong. Try again in a moment.');
                     });
             }
 
@@ -1940,7 +1950,7 @@
                     .then(d => {
                         if (d.closed) return renderClosed();
                         if (d.error || !d.party) {
-                            $('rsvpLookupResult').innerHTML = errorHtml('Something went wrong — please try again in a moment.');
+                            $('rsvpLookupResult').innerHTML = errorHtml('Something went wrong. Try again in a moment.');
                             return;
                         }
                         state.party = d.party;
@@ -1949,7 +1959,7 @@
                         show('rsvpScreenParty');
                     })
                     .catch(() => {
-                        $('rsvpLookupResult').innerHTML = errorHtml('Something went wrong — please try again in a moment.');
+                        $('rsvpLookupResult').innerHTML = errorHtml('Something went wrong. Try again in a moment.');
                     });
             }
 
@@ -1959,12 +1969,10 @@
                 // filled in, with a note that it can change them.
                 const returning = state.party.some(p => Object.keys(p.existing || {}).length);
                 let html = returning
-                    ? '<h3 class="rsvp-h">Welcome back, ' + esc(firstName) + '!</h3>' +
-                      '<p class="rsvp-message">Here\'s what you told us. Change anything you like and submit again — we\'ll keep your latest answers. You can make changes until ' + deadlineText() + '.</p>'
-                    : '<h3 class="rsvp-h">You\'re invited, ' + esc(firstName) + '!</h3>' +
-                      '<p class="rsvp-message">Here\'s everyone in your party. Let us know who can make it — you can respond for everyone at once.</p>';
+                    ? '<h3 class="rsvp-h">Welcome back, ' + esc(firstName) + '</h3>'
+                    : '<h3 class="rsvp-h">You\'re invited, ' + esc(firstName) + '</h3>';
                 html +=
-                    '<div class="rsvp-form" style="max-width:560px">';
+                    '<div class="rsvp-form" style="max-width:520px">';
                 state.party.forEach(p => {
                     html += '<div class="rsvp-card"><h4>' + esc(p.first_name + ' ' + p.last_name) + '</h4>';
                     evs.forEach(ev => {
@@ -2001,7 +2009,7 @@
                     html +=
                         '<div class="form-group rsvp-diet-' + p.guest_id + (anyYes ? '' : ' rsvp-hidden') + '">' +
                         '<label for="diet_' + p.guest_id + '">Any allergies or dietary restrictions?</label>' +
-                        '<input type="text" id="diet_' + p.guest_id + '" value="' + esc(dietVal) + '" placeholder="e.g. no nuts, gluten-free — optional">' +
+                        '<input type="text" id="diet_' + p.guest_id + '" value="' + esc(dietVal) + '" placeholder="Optional">' +
                         '</div></div>';
                 });
                 html += '<div id="rsvpPartyError"></div>' +
@@ -2052,7 +2060,7 @@
                     });
                 });
                 if (missing) {
-                    $('rsvpPartyError').innerHTML = '<p class="rsvp-error">Please answer every question (including main course for anyone attending the wedding) before continuing.</p>';
+                    $('rsvpPartyError').innerHTML = '<p class="rsvp-error">Answer every question, including a main course for each guest coming to the wedding.</p>';
                     return;
                 }
                 state.entries = entries;
@@ -2063,8 +2071,7 @@
             function renderConfirm() {
                 let html =
                     '<h3 class="rsvp-h">Does this look right?</h3>' +
-                    '<p class="rsvp-message">Here\'s what we\'ve got. You can edit any time before ' + deadlineText() + '.</p>' +
-                    '<div class="rsvp-form" style="max-width:560px">';
+                    '<div class="rsvp-form" style="max-width:520px">';
                 state.party.forEach(p => {
                     const mine = state.entries.filter(en => en.guest_id === p.guest_id);
                     if (!mine.length) return;
@@ -2103,15 +2110,15 @@
                         const allDeclined = state.entries.every(en => en.attending === 'no');
                         $('rsvpScreenThanks').innerHTML = allDeclined
                             ? '<h3 class="rsvp-h">Thank you for letting us know</h3>' +
-                              '<p class="rsvp-message">We\'re so sorry you can\'t make it, but thank you for responding. You\'ll be missed.</p>'
-                            : '<h3 class="rsvp-h">Thank you — we can\'t wait to celebrate with you!</h3>' +
-                              '<p class="rsvp-message">Your RSVP is in. Need to make a change? Just come back and look up your name again before ' + deadlineText() + '.</p>';
+                              '<p class="rsvp-message">We\'ll miss you.</p>'
+                            : '<h3 class="rsvp-h">You\'re on the list</h3>' +
+                              '<p class="rsvp-message">To make a change, look up your name again by ' + deadlineText() + '.</p>';
                         show('rsvpScreenThanks');
                     })
                     .catch(() => {
                         btn.disabled = false;
                         btn.textContent = 'Try again';
-                        $('rsvpConfirmError').innerHTML = '<p class="rsvp-error">Something went wrong — your response didn\'t save. Please try again in a moment. If it keeps happening, email us at ' + esc(contactEmail()) + ' so we don\'t miss you.</p>';
+                        $('rsvpConfirmError').innerHTML = '<p class="rsvp-error">That didn\'t save. Try again in a moment, or email us at ' + esc(contactEmail()) + '.</p>';
                     });
             }
         })();
