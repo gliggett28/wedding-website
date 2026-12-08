@@ -1910,6 +1910,7 @@
             }).catch(() => {});
 
             function doLookup() {
+                if ($('rsvpFind').disabled) return;
                 const first = $('rsvpFirst').value.trim();
                 const last = $('rsvpLast').value.trim();
                 // The lookup endpoint still takes one name — join the two fields.
@@ -1922,21 +1923,20 @@
                     $(first ? 'rsvpLast' : 'rsvpFirst').focus();
                     return;
                 }
-                const btn = $('rsvpFind');
-                btn.disabled = true;
-                btn.textContent = 'Looking…';
+                setFinding(true);
                 fetch(API + '?action=lookup&name=' + encodeURIComponent(name))
                     .then(r => r.json())
                     .then(d => {
-                        btn.disabled = false;
-                        btn.textContent = 'Find my invitation';
-                        if (d.closed) return renderClosed();
+                        if (d.closed) { setFinding(false); return renderClosed(); }
+                        // One match goes straight on to load the party, so the
+                        // button keeps saying "Looking…" until the card is up.
+                        if (d.matches && d.matches.length === 1) return loadParty(d.matches[0].guest_id);
+                        setFinding(false);
                         if (!d.matches || !d.matches.length) {
                             res.innerHTML =
                                 '<h3 class="rsvp-h" style="margin-top:2rem">We couldn\'t find that name</h3>';
                             return;
                         }
-                        if (d.matches.length === 1) return loadParty(d.matches[0].guest_id);
                         res.innerHTML =
                             '<h3 class="rsvp-h" style="margin-top:2rem">Which one is you?</h3>' +
                             d.matches.map(m =>
@@ -1949,10 +1949,16 @@
                             b.addEventListener('click', () => loadParty(b.getAttribute('data-gid'))));
                     })
                     .catch(() => {
-                        btn.disabled = false;
-                        btn.textContent = 'Find my invitation';
+                        setFinding(false);
                         res.innerHTML = errorHtml('Something went wrong. Try again in a moment.');
                     });
+            }
+
+            function setFinding(on) {
+                const btn = $('rsvpFind');
+                btn.disabled = on;
+                btn.textContent = on ? 'Looking…' : 'Find my invitation';
+                document.querySelectorAll('.rsvp-match').forEach(b => { b.disabled = on; });
             }
 
             $('rsvpFind').addEventListener('click', doLookup);
@@ -1961,9 +1967,11 @@
 
             function loadParty(gid) {
                 state.submittedBy = gid;
+                setFinding(true);
                 fetch(API + '?action=party&guest_id=' + encodeURIComponent(gid))
                     .then(r => r.json())
                     .then(d => {
+                        setFinding(false);
                         if (d.closed) return renderClosed();
                         if (d.error || !d.party) {
                             $('rsvpLookupResult').innerHTML = errorHtml('Something went wrong. Try again in a moment.');
@@ -1975,6 +1983,7 @@
                         show('rsvpScreenParty');
                     })
                     .catch(() => {
+                        setFinding(false);
                         $('rsvpLookupResult').innerHTML = errorHtml('Something went wrong. Try again in a moment.');
                     });
             }
