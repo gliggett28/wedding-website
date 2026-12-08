@@ -933,6 +933,14 @@
         }
         .rsvp-match-arrow { font-size: 22px; line-height: 1; color: var(--terracotta-70); }
         .rsvp-match:hover .rsvp-match-arrow { color: var(--terracotta); }
+        .rsvp-modal { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(143, 58, 38, 0.35); }
+        .rsvp-modal[hidden] { display: none; }
+        .rsvp-modal-box { width: 100%; max-width: 440px; background: var(--cream); border: 1px solid var(--terracotta-45); padding: 6px; box-shadow: 0 24px 60px -20px rgba(143, 58, 38, 0.5); }
+        .rsvp-modal-inner { position: relative; border: 1px solid var(--terracotta-22); padding: 30px 26px 22px; text-align: center; }
+        .rsvp-modal-inner .rsvp-h { margin: 0 0 20px; }
+        .rsvp-modal-inner .form-group { text-align: left; }
+        .rsvp-modal-close { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; color: var(--terracotta); font-size: 26px; line-height: 1; cursor: pointer; }
+        .rsvp-modal-close:hover { color: var(--ink-soft); }
         .q-when { margin: -2px 0 4px; font-size: 14px; color: var(--terracotta-70); }
         .rsvp-error { color: var(--ink-soft); font-style: italic; margin-top: 14px; text-align: center; }
         .rsvp-help {
@@ -2137,29 +2145,63 @@
                     if (diet) html += '<p><strong>Dietary:</strong> ' + esc(diet) + '</p>';
                     html += '</div>';
                 });
-                html +=
-                    '<div class="form-group" style="margin-top:20px">' +
-                    '<label for="rsvpEmail">Email for a confirmation</label>' +
-                    '<input type="email" id="rsvpEmail" autocomplete="email" placeholder="Optional" value="' + esc(state.email || '') + '">' +
-                    '</div>' +
-                    '<div id="rsvpConfirmError"></div>' +
+                html += '<div id="rsvpConfirmError"></div>' +
                     '<button type="button" class="submit-btn" id="rsvpSubmit">Submit RSVP</button>' +
-                    '<button type="button" class="rsvp-secondary" id="rsvpEdit">Go back and edit</button></div>';
+                    '<button type="button" class="rsvp-secondary" id="rsvpEdit">Go back and edit</button></div>' +
+                    // Submit RSVP opens this pop-up first; either button in it saves.
+                    '<div class="rsvp-modal" id="rsvpEmailModal" hidden>' +
+                    '<div class="rsvp-modal-box" role="dialog" aria-modal="true" aria-labelledby="rsvpEmailTitle">' +
+                    '<div class="rsvp-modal-inner">' +
+                    '<button type="button" class="rsvp-modal-close" id="rsvpEmailClose" aria-label="Close">&times;</button>' +
+                    '<h3 class="rsvp-h" id="rsvpEmailTitle">Would you like a confirmation email?</h3>' +
+                    '<div class="form-group">' +
+                    '<label for="rsvpEmail">Email</label>' +
+                    '<input type="email" id="rsvpEmail" autocomplete="email" value="' + esc(state.email || '') + '">' +
+                    '</div>' +
+                    '<div id="rsvpEmailError"></div>' +
+                    '<button type="button" class="submit-btn" id="rsvpEmailSend">Send and submit RSVP</button>' +
+                    '<button type="button" class="rsvp-secondary" id="rsvpEmailSkip">Submit without email</button>' +
+                    '</div></div></div>';
                 $('rsvpScreenConfirm').innerHTML = html;
                 $('rsvpEdit').addEventListener('click', () => show('rsvpScreenParty'));
-                $('rsvpSubmit').addEventListener('click', submitRsvp);
+                $('rsvpSubmit').addEventListener('click', openEmailModal);
+                $('rsvpEmailClose').addEventListener('click', closeEmailModal);
+                $('rsvpEmailModal').addEventListener('click', e => { if (e.target.id === 'rsvpEmailModal') closeEmailModal(); });
+                $('rsvpEmailModal').addEventListener('keydown', e => { if (e.key === 'Escape') closeEmailModal(); });
+                $('rsvpEmail').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sendWithEmail(); } });
+                $('rsvpEmailSend').addEventListener('click', sendWithEmail);
+                $('rsvpEmailSkip').addEventListener('click', () => { closeEmailModal(); submitRsvp(''); });
             }
 
-            function submitRsvp() {
-                const btn = $('rsvpSubmit');
-                // Optional: the script emails a confirmation to this address.
+            function openEmailModal() {
+                $('rsvpEmailError').innerHTML = '';
+                $('rsvpEmailModal').hidden = false;
+                document.body.style.overflow = 'hidden';
+                $('rsvpEmail').focus();
+            }
+
+            function closeEmailModal() {
+                $('rsvpEmailModal').hidden = true;
+                document.body.style.overflow = '';
+                $('rsvpSubmit').focus();
+            }
+
+            function sendWithEmail() {
                 const email = $('rsvpEmail').value.trim();
-                state.email = email;
-                if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                    $('rsvpConfirmError').innerHTML = '<p class="rsvp-error">Check the email address, or leave it blank.</p>';
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                    $('rsvpEmailError').innerHTML = '<p class="rsvp-error">Check the email address.</p>';
                     $('rsvpEmail').focus();
                     return;
                 }
+                closeEmailModal();
+                submitRsvp(email);
+            }
+
+            function submitRsvp(email) {
+                const btn = $('rsvpSubmit');
+                // Optional: the script emails a confirmation to this address.
+                state.email = email;
+                $('rsvpConfirmError').innerHTML = '';
                 btn.disabled = true;
                 btn.textContent = 'Sending…';
                 const payload = {
