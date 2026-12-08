@@ -1944,6 +1944,8 @@
                 document.getElementById('rsvp').scrollIntoView();
             }
 
+            // Notes in brackets in the guest list, such as (Mean Uncle), are for us only.
+            function shownLast(s) { return String(s || '').replace(/\s*\([^)]*\)/g, '').trim(); }
             function esc(s) {
                 const d = document.createElement('div');
                 d.textContent = String(s == null ? '' : s);
@@ -2013,7 +2015,7 @@
                             '<h3 class="rsvp-h" style="margin-top:2rem">Which one is you?</h3>' +
                             d.matches.map(m =>
                                 '<button type="button" class="rsvp-match" data-gid="' + esc(m.guest_id) + '">' +
-                                '<span>' + esc(m.first_name + ' ' + m.last_name) +
+                                '<span>' + esc(m.first_name + ' ' + shownLast(m.last_name)) +
                                 (m.hint ? '<span class="rsvp-match-hint">' + esc(m.hint.replace(/^with /, 'Invited with ')) + '</span>' : '') +
                                 '</span><span class="rsvp-match-arrow" aria-hidden="true">&rsaquo;</span>' +
                                 '</button>').join('');
@@ -2071,7 +2073,7 @@
                 html +=
                     '<div class="rsvp-form" style="max-width:520px">';
                 state.party.forEach(p => {
-                    html += '<div class="rsvp-card"><h4>' + esc(p.first_name + ' ' + p.last_name) + '</h4>';
+                    html += '<div class="rsvp-card"><h4>' + esc(p.first_name + ' ' + shownLast(p.last_name)) + '</h4>';
                     evs.forEach(ev => {
                         if (!p.invited[ev.key]) return;
                         const ex = p.existing[ev.key] || {};
@@ -2177,7 +2179,7 @@
                             attending: att.value,
                             meal_choice: meal,
                             dietary_restrictions: att.value === 'yes' ? ($('diet_' + p.guest_id).value || '') : '',
-                            _name: p.first_name + ' ' + p.last_name,
+                            _name: p.first_name + ' ' + shownLast(p.last_name),
                             _label: ev.label
                         });
                     });
@@ -2198,7 +2200,7 @@
                 state.party.forEach(p => {
                     const mine = state.entries.filter(en => en.guest_id === p.guest_id);
                     if (!mine.length) return;
-                    html += '<div class="rsvp-summary"><h4>' + esc(p.first_name + ' ' + p.last_name) + '</h4>';
+                    html += '<div class="rsvp-summary"><h4>' + esc(p.first_name + ' ' + shownLast(p.last_name)) + '</h4>';
                     mine.forEach(en => {
                         html += '<p><strong>' + esc(en._label) + ':</strong> ' + (en.attending === 'yes' ? 'Joyfully accepts' : 'Regretfully declines') +
                             (en.meal_choice ? ' · ' + esc(en.meal_choice) : '') + '</p>';
