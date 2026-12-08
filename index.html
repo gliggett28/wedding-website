@@ -933,6 +933,7 @@
         }
         .rsvp-match-arrow { font-size: 22px; line-height: 1; color: var(--terracotta-70); }
         .rsvp-match:hover .rsvp-match-arrow { color: var(--terracotta); }
+        .q-when { margin: -2px 0 4px; font-size: 14px; color: var(--terracotta-70); }
         .rsvp-error { color: var(--ink-soft); font-style: italic; margin-top: 14px; text-align: center; }
         .rsvp-help {
             max-width: 520px;
@@ -2009,9 +2010,15 @@
                             wedding: 'Will you celebrate with us at the wedding?',
                             rehearsal: 'Will you join us for the rehearsal dinner?'
                         }[ev.key] || 'Will you join us?';
+                        // Same dates and times as the Events section.
+                        const when = {
+                            welcome: 'Friday, April 23 • 8:00 PM',
+                            wedding: 'Saturday, April 24 • 5:00 PM'
+                        }[ev.key];
                         const rn = 'att_' + p.guest_id + '_' + ev.key;
                         html +=
                             '<div class="rsvp-q"><p class="q-label">' + esc(ev.label) + '</p>' +
+                            (when ? '<p class="q-when">' + when + '</p>' : '') +
                             '<p style="margin-bottom:0.5rem">' + q + '</p>' +
                             '<div class="rsvp-opts">' +
                             '<label><input type="radio" name="' + rn + '" value="yes"' + (ex.attending === 'yes' ? ' checked' : '') + '> Joyfully accepts</label>' +
