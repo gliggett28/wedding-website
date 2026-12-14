@@ -1966,16 +1966,41 @@
                 show('rsvpScreenLookup');
             }
 
-            // Send each RSVP failure to PostHog as "rsvp_failed", where an alert
-            // emails Grace. Only the step, guest id and error go out, no names.
-            function reportFailure(stage, err) {
+            // Each RSVP failure goes to PostHog as "rsvp_failed" (step, guest id and
+            // error only, no names), where an hourly alert emails Grace. When the
+            // script never gave a usable answer, the details (name typed, answers,
+            // device) also go to the script as a "report", which emails them to
+            // Grace. Errors the script caught itself are emailed by the script.
+            function reportFailure(stage, err, detail) {
+                const msg = String((err && err.message) || err || '').slice(0, 300);
                 try {
                     posthog.capture('rsvp_failed', {
                         stage: stage,
                         guest_id: state.submittedBy || '',
-                        error: String((err && err.message) || err || '').slice(0, 200)
+                        error: msg.slice(0, 200)
                     });
                 } catch (e) {}
+                if (err && err.fromScript) return;
+                try {
+                    const report = Object.assign({
+                        stage: stage, error: msg, guest_id: state.submittedBy || '',
+                        browser: navigator.userAgent, online: navigator.onLine
+                    }, detail || {});
+                    const body = new URLSearchParams({ report: JSON.stringify(report) });
+                    if (!(navigator.sendBeacon && navigator.sendBeacon(API, body)))
+                        fetch(API, { method: 'POST', body: body, keepalive: true }).catch(() => {});
+                } catch (e) {}
+            }
+
+            // An error the script caught and already emailed Grace about.
+            function scriptError(d) {
+                const e = new Error(d.error);
+                e.fromScript = true;
+                return e;
+            }
+
+            function typedName() {
+                return ($('rsvpFirst').value.trim() + ' ' + $('rsvpLast').value.trim()).trim();
             }
 
             function errorHtml(msg) {
@@ -2009,6 +2034,8 @@
                 fetch(API + '?action=lookup&name=' + encodeURIComponent(name))
                     .then(r => r.json())
                     .then(d => {
+                        // An error used to fall through to "We couldn't find that name".
+                        if (d.error) throw scriptError(d);
                         if (d.closed) { setFinding(false); return renderClosed(); }
                         // One match goes straight on to load the party, so the
                         // button keeps saying "Looking…" until the card is up.
@@ -2031,7 +2058,7 @@
                             b.addEventListener('click', () => loadParty(b.getAttribute('data-gid'))));
                     })
                     .catch(err => {
-                        reportFailure('lookup', err);
+                        reportFailure('lookup', err, { typed_first: first, typed_last: last });
                         setFinding(false);
                         res.innerHTML = errorHtml('Something went wrong. Try again in a moment.');
                     });
@@ -2057,7 +2084,8 @@
                         setFinding(false);
                         if (d.closed) return renderClosed();
                         if (d.error || !d.party) {
-                            reportFailure('party', d.error || 'no party returned');
+                            reportFailure('party', d.error ? scriptError(d) : 'The script answered without the invitation',
+                                { typed_name: typedName() });
                             $('rsvpLookupResult').innerHTML = errorHtml('Something went wrong. Try again in a moment.');
                             return;
                         }
@@ -2067,7 +2095,7 @@
                         show('rsvpScreenParty');
                     })
                     .catch(err => {
-                        reportFailure('party', err);
+                        reportFailure('party', err, { typed_name: typedName() });
                         setFinding(false);
                         $('rsvpLookupResult').innerHTML = errorHtml('Something went wrong. Try again in a moment.');
                     });
@@ -2290,7 +2318,7 @@
                 fetch(API, { method: 'POST', body: new URLSearchParams({ payload: JSON.stringify(payload) }) })
                     .then(r => r.json())
                     .then(d => {
-                        if (!d.ok) throw new Error(d.error || 'save failed');
+                        if (!d.ok) throw d.error ? scriptError(d) : new Error('The script answered without confirming the save');
                         const allDeclined = state.entries.every(en => en.attending === 'no');
                         const sentNote = d.emailed
                             ? '<p class="rsvp-message">We sent a confirmation to ' + esc(email) + '.</p>' : '';
@@ -2302,7 +2330,7 @@
                         show('rsvpScreenThanks');
                     })
                     .catch(err => {
-                        reportFailure('save', err);
+                        reportFailure('save', err, { entries: payload.entries, email: email });
                         btn.disabled = false;
                         btn.textContent = 'Try again';
                         $('rsvpConfirmError').innerHTML = '<p class="rsvp-error">That didn\'t save. Try again in a moment, or email us at ' + esc(contactEmail()) + '.</p>';
