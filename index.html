@@ -1966,6 +1966,18 @@
                 show('rsvpScreenLookup');
             }
 
+            // Send each RSVP failure to PostHog as "rsvp_failed", where an alert
+            // emails Grace. Only the step, guest id and error go out, no names.
+            function reportFailure(stage, err) {
+                try {
+                    posthog.capture('rsvp_failed', {
+                        stage: stage,
+                        guest_id: state.submittedBy || '',
+                        error: String((err && err.message) || err || '').slice(0, 200)
+                    });
+                } catch (e) {}
+            }
+
             function errorHtml(msg) {
                 return '<p class="rsvp-error">' + esc(msg || 'That didn\'t save. Try again in a moment, or email us at ' + contactEmail() + '.') + '</p>';
             }
@@ -1977,7 +1989,7 @@
                 const deadline = $('rsvpDeadline');
                 if (deadline) deadline.textContent = 'Kindly RSVP by ' + deadlineText();
                 if (d.closed) renderClosed();
-            }).catch(() => {});
+            }).catch(err => reportFailure('config', err));
 
             function doLookup() {
                 if ($('rsvpFind').disabled) return;
@@ -2018,7 +2030,8 @@
                         res.querySelectorAll('.rsvp-match').forEach(b =>
                             b.addEventListener('click', () => loadParty(b.getAttribute('data-gid'))));
                     })
-                    .catch(() => {
+                    .catch(err => {
+                        reportFailure('lookup', err);
                         setFinding(false);
                         res.innerHTML = errorHtml('Something went wrong. Try again in a moment.');
                     });
@@ -2044,6 +2057,7 @@
                         setFinding(false);
                         if (d.closed) return renderClosed();
                         if (d.error || !d.party) {
+                            reportFailure('party', d.error || 'no party returned');
                             $('rsvpLookupResult').innerHTML = errorHtml('Something went wrong. Try again in a moment.');
                             return;
                         }
@@ -2052,7 +2066,8 @@
                         renderParty(d.lookup_name || d.party[0].first_name);
                         show('rsvpScreenParty');
                     })
-                    .catch(() => {
+                    .catch(err => {
+                        reportFailure('party', err);
                         setFinding(false);
                         $('rsvpLookupResult').innerHTML = errorHtml('Something went wrong. Try again in a moment.');
                     });
@@ -2286,7 +2301,8 @@
                               '<p class="rsvp-message">To make a change, look up your name again by ' + deadlineText() + '.</p>' + sentNote;
                         show('rsvpScreenThanks');
                     })
-                    .catch(() => {
+                    .catch(err => {
+                        reportFailure('save', err);
                         btn.disabled = false;
                         btn.textContent = 'Try again';
                         $('rsvpConfirmError').innerHTML = '<p class="rsvp-error">That didn\'t save. Try again in a moment, or email us at ' + esc(contactEmail()) + '.</p>';
