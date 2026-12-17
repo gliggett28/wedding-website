@@ -1971,7 +1971,22 @@
             // script never gave a usable answer, the details (name typed, answers,
             // device) also go to the script as a "report", which emails them to
             // Grace. Errors the script caught itself are emailed by the script.
+            // Safari says "Load failed" when a guest closes the tab, switches apps or
+            // loses signal mid-request. Those are not the form being down, so a
+            // failure while the page is hidden, just after it was hidden, or while
+            // offline is not reported. A failed save is always reported.
+            let lastHidden = 0;
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') lastHidden = Date.now();
+            });
+            window.addEventListener('pagehide', () => { lastHidden = Date.now(); });
+            function guestLeft() {
+                return document.visibilityState === 'hidden' ||
+                    Date.now() - lastHidden < 60000 || navigator.onLine === false;
+            }
+
             function reportFailure(stage, err, detail) {
+                if (stage !== 'save' && !(err && err.fromScript) && guestLeft()) return;
                 const msg = String((err && err.message) || err || '').slice(0, 300);
                 try {
                     posthog.capture('rsvp_failed', {
@@ -2007,14 +2022,22 @@
                 return '<p class="rsvp-error">' + esc(msg || 'That didn\'t save. Try again in a moment, or email us at ' + contactEmail() + '.') + '</p>';
             }
 
-            fetch(API).then(r => r.json()).then(d => {
-                state.config = d.config || null;
-                // Take the deadline from the same config the confirmation screens
-                // use, so the two can never show different dates.
-                const deadline = $('rsvpDeadline');
-                if (deadline) deadline.textContent = 'Kindly RSVP by ' + deadlineText();
-                if (d.closed) renderClosed();
-            }).catch(err => reportFailure('config', err));
+            // One quiet retry before reporting, so a single dropped connection
+            // fixes itself instead of sending an alert.
+            function loadConfig(attempt) {
+                fetch(API).then(r => r.json()).then(d => {
+                    state.config = d.config || null;
+                    // Take the deadline from the same config the confirmation screens
+                    // use, so the two can never show different dates.
+                    const deadline = $('rsvpDeadline');
+                    if (deadline) deadline.textContent = 'Kindly RSVP by ' + deadlineText();
+                    if (d.closed) renderClosed();
+                }).catch(err => {
+                    if (attempt < 2) setTimeout(() => loadConfig(attempt + 1), 3000);
+                    else reportFailure('config', err);
+                });
+            }
+            loadConfig(1);
 
             function doLookup() {
                 if ($('rsvpFind').disabled) return;
